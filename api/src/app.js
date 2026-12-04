@@ -119,22 +119,18 @@ export function createApp(
   );
   app.use((err, req, res, next) => {
     if (err instanceof z.ZodError)
-      return res
-        .status(400)
-        .json({
-          error: "Invalid request",
-          details: err.issues.map((i) => i.message),
-        });
+      return res.status(400).json({
+        error: "Invalid request",
+        details: err.issues.map((i) => i.message),
+      });
     const status = err.status ?? 500;
     if (status >= 500) console.error(err);
-    res
-      .status(status)
-      .json({
-        error:
-          status >= 500
-            ? "The server could not complete the request. Check server logs."
-            : err.message,
-      });
+    res.status(status).json({
+      error:
+        status >= 500
+          ? "The server could not complete the request. Check server logs."
+          : err.message,
+    });
   });
   return app;
 }

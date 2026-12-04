@@ -1,0 +1,52 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: fuel
+      POSTGRES_PASSWORD: local_demo_only
+      POSTGRES_DB: fuel_fraud
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: ["postgres_data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fuel -d fuel_fraud"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  clickhouse:
+    image: clickhouse/clickhouse-server:25.8
+    environment:
+      CLICKHOUSE_DB: fuel_fraud
+      CLICKHOUSE_USER: fuel
+      CLICKHOUSE_PASSWORD: local_demo_only
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+    ports: ["127.0.0.1:8123:8123"]
+    volumes: ["clickhouse_data:/var/lib/clickhouse"]
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:8123/ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  seed:
+    build: .
+    environment: &database_env
+      DATABASE_URL: postgres://fuel:local_demo_only@postgres:5432/fuel_fraud
+      CLICKHOUSE_URL: http://clickhouse:8123
+      CLICKHOUSE_USER: fuel
+      CLICKHOUSE_PASSWORD: local_demo_only
+      CLICKHOUSE_DATABASE: fuel_fraud
+    command: ["node", "generator/seed.js"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      clickhouse: { condition: service_healthy }
+  app:
+    build: .
+    environment:
+      <<: *database_env
+      PORT: "3001"
+      API_WRITE_KEY: ${API_WRITE_KEY:-}
+    ports: ["127.0.0.1:3001:3001"]
+    depends_on:
+      seed: { condition: service_completed_successfully }
+volumes:
+  postgres_data:
+  clickhouse_data:

@@ -1,0 +1,39 @@
+name: Verify FuelGuard
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  unit-and-browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm test
+      - run: npm run evaluate
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:browser
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          {
+            name: browser-results,
+            path: "artifacts/\ntest-results/",
+            retention-days: 7,
+          }
+  databases:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: docker compose up -d --wait postgres clickhouse
+      - run: npm run test:integration
+      - run: docker compose up -d --build --wait app
+      - run: curl --fail --retry 15 --retry-delay 2 --retry-connrefused http://localhost:3001/api/health
+      - run: docker compose logs --no-color
+        if: failure()
+      - run: docker compose down
+        if: always()

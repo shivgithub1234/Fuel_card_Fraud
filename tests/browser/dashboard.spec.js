@@ -27,7 +27,7 @@ test("Dashboard filters, evidence map and chart, reviews, reruns and activity", 
     page.getByRole("heading", { name: "Location evidence" }),
   ).toBeVisible();
   await expect(page.locator(".leaflet-container")).toBeVisible();
-  await expect(page.locator(".recharts-surface")).toBeVisible();
+  await expect(page.getByRole("application")).toBeVisible();
   await page.screenshot({ path: "artifacts/evidence.png", fullPage: true });
   await page
     .getByRole("button", { name: "Confirm exception", exact: true })

@@ -4,6 +4,10 @@ An evidence-first fleet dashboard that checks whether fuel-card purchases match 
 
 Every exception includes a map, fuel chart, measured values and a plain-language explanation. A flag is a reason to investigate, **not proof of fraud**.
 
+![FuelGuard exceptions dashboard](docs/dashboard.png)
+
+![Purchase evidence with GPS distance and fuel-level chart](docs/evidence.png)
+
 ## Run it
 
 ### Full stack — Docker Compose
